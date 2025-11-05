@@ -35,6 +35,26 @@ def load_and_process_data(csv_path):
     return df
 
 
+@st.cache_data
+def load_stock_data(csv_path):
+    """Load and process stock data."""
+    try:
+        df_stock = pd.read_csv(csv_path)
+        
+        # Parse dates - format is like "Nov 1 2025"
+        df_stock['date_parsed'] = pd.to_datetime(df_stock['Date'], format='%b %d %Y')
+        df_stock['year'] = df_stock['date_parsed'].dt.year
+        df_stock['month'] = df_stock['date_parsed'].dt.month_name()
+        df_stock['date'] = df_stock['month'] + ' ' + df_stock['year'].astype(str)
+        
+        # Sort by date
+        df_stock = df_stock.sort_values('date_parsed').reset_index(drop=True)
+        
+        return df_stock
+    except FileNotFoundError:
+        return None
+
+
 def main():
     st.set_page_config(
         page_title="HN Hiring Stats",
@@ -85,6 +105,10 @@ def main():
     # Load data
     with st.spinner("Loading data..."):
         df = load_and_process_data(str(csv_path))
+        
+        # Load stock data
+        stock_path = Path(__file__).parent / "stock_data.csv"
+        df_stock = load_stock_data(str(stock_path))
     
     # Create the line chart (only with non-NaN values)
     st.subheader("Comment Trends Over Time")
@@ -132,6 +156,30 @@ def main():
             hovertemplate='<b>%{x}</b><br>Comments: %{y:,.0f}<extra></extra>'
         ))
         
+        # Add stock data if available
+        if df_stock is not None:
+            # Filter stock data to only dates that exist in HN data
+            stock_filtered = df_stock[df_stock['date'].isin(df_plot['date'])].copy()
+            
+            if len(stock_filtered) > 0:
+                if smooth_data:
+                    # Apply smoothing to stock data as well
+                    stock_filtered['high_smoothed'] = stock_filtered['High'].rolling(window=3, center=True).mean()
+                    stock_filtered['high_smoothed'].fillna(stock_filtered['High'], inplace=True)
+                    y_data = stock_filtered['high_smoothed']
+                else:
+                    y_data = stock_filtered['High']
+                
+                fig.add_trace(go.Scatter(
+                    x=stock_filtered['date'],
+                    y=y_data,
+                    mode='lines',
+                    name="Stock High",
+                    line=dict(color='#ffd700', width=2.5),
+                    yaxis='y2',
+                    hovertemplate='<b>%{x}</b><br>Price: $%{y:.2f}<extra></extra>'
+                ))
+        
         # Update layout with mobile-friendly settings
         fig.update_layout(
             title=dict(
@@ -148,8 +196,15 @@ def main():
             yaxis=dict(
                 title="Number of Comments",
                 showgrid=True,
-                gridcolor='lightgray'
+                gridcolor='lightgray',
+                side='left'
             ),
+            yaxis2=dict(
+                title="Stock Price ($)",
+                overlaying='y',
+                side='right',
+                showgrid=False
+            ) if df_stock is not None else {},
             hovermode='x unified',
             template='plotly_white',
             height=600,  # Taller chart for better visibility
@@ -160,7 +215,7 @@ def main():
                 xanchor="center",
                 x=0.5
             ),
-            margin=dict(l=10, r=10, t=80, b=10),  # Tighter margins for mobile
+            margin=dict(l=10, r=50, t=80, b=10),  # More space on right for secondary axis
             # Enable touch interactions
             dragmode='pan'
         )
