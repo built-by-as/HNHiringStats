@@ -93,7 +93,7 @@ def main():
         return
     
     # Add controls
-    col1, col2 = st.columns([1, 4])
+    col1, col2, col3 = st.columns([1, 2, 2])
     with col1:
         if st.button("🔄 Refresh"):
             st.cache_data.clear()
@@ -101,6 +101,9 @@ def main():
     with col2:
         smooth_data = st.checkbox("Smooth data (recommended for mobile)", value=True, 
                                    help="Applies 3-month rolling average to reduce noise")
+    with col3:
+        log_scale = st.checkbox("Logarithmic scale", value=False,
+                               help="Use log scale to better compare percentage changes")
     
     # Load data
     with st.spinner("Loading data..."):
@@ -197,13 +200,15 @@ def main():
                 title="Number of Comments",
                 showgrid=True,
                 gridcolor='lightgray',
-                side='left'
+                side='left',
+                type='log' if log_scale else 'linear'
             ),
             yaxis2=dict(
                 title="Stock Price ($)",
                 overlaying='y',
                 side='right',
-                showgrid=False
+                showgrid=False,
+                type='log' if log_scale else 'linear'
             ) if df_stock is not None else {},
             hovermode='x unified',
             template='plotly_white',
