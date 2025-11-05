@@ -99,10 +99,10 @@ def main():
             st.cache_data.clear()
             st.rerun()
     with col2:
-        smooth_data = st.checkbox("Smooth data (recommended for mobile)", value=True, 
+        smooth_data = st.checkbox("📉 Smooth data", value=True, 
                                    help="Applies 3-month rolling average to reduce noise")
     with col3:
-        log_scale = st.checkbox("Logarithmic scale", value=False,
+        log_scale = st.checkbox("📊 Log scale", value=False,
                                help="Use log scale to better compare percentage changes")
     
     # Load data
@@ -177,7 +177,7 @@ def main():
                     x=stock_filtered['date'],
                     y=y_data,
                     mode='lines',
-                    name="Stock High",
+                    name="S&P 500 High",
                     line=dict(color='#ffd700', width=2.5),
                     yaxis='y2',
                     hovertemplate='<b>%{x}</b><br>Price: $%{y:.2f}<extra></extra>'
@@ -186,7 +186,7 @@ def main():
         # Update layout with mobile-friendly settings
         fig.update_layout(
             title=dict(
-                text="HackerNews Hiring Thread Comments Over Time",
+                text="",  # Remove title to save space
                 font=dict(size=16)
             ),
             xaxis=dict(
@@ -215,12 +215,12 @@ def main():
             height=600,  # Taller chart for better visibility
             legend=dict(
                 orientation="h",  # Horizontal legend works better on mobile
-                yanchor="bottom",
-                y=1.02,
+                yanchor="top",
+                y=-0.25,  # Move legend further below the chart
                 xanchor="center",
                 x=0.5
             ),
-            margin=dict(l=10, r=50, t=80, b=10),  # More space on right for secondary axis
+            margin=dict(l=10, r=50, t=10, b=120),  # More bottom margin for labels + legend
             # Enable touch interactions
             dragmode='pan'
         )
